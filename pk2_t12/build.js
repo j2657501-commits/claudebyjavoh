@@ -118,8 +118,8 @@ for (const f of files) {
       body.push(new Paragraph({
         heading: HeadingLevel.HEADING_1,
         alignment: AlignmentType.CENTER,
-        spacing: { line: LINE, before: 0, after: 240 },
-        children: [new PageBreak(), new TextRun({ text: t, font: FONT, size: SZ, bold: true })],
+        spacing: { line: LINE, before: 0, after: 240 }, pageBreakBefore: true,
+        children: [new TextRun({ text: t, font: FONT, size: SZ, bold: true })],
       }));
     } else if (line.startsWith('## ')) {
       const t = line.slice(3);
@@ -175,7 +175,7 @@ const c = (text, opts = {}) => new Paragraph({
 const T1 = 276;
 const R = AlignmentType.RIGHT;
 const title = [
-  c('ТАШКЕНТСКИЙ ГОСУДАРСТВЕННЫЙ ЮРИДИЧЕСКИЙ УНИВЕРСИТЕТ', { bold: true, line: T1, size: 26, cs: -6 }),
+  c('ТАШКЕНТСКИЙ ГОСУДАРСТВЕННЫЙ ЮРИДИЧЕСКИЙ УНИВЕРСИТЕТ', { bold: true, line: T1, size: 24 }),
   new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 120, after: 0 },
     children: [new ImageRun({ type: 'png', data: fs.readFileSync(path.join(__dirname, 'logo.png')), transformation: { width: 170, height: 170 } })] }),
   c('Научно-исследовательская работа по дисциплине:', { bold: true, line: T1, before: 655 }),
@@ -183,17 +183,17 @@ const title = [
   c('Кафедра: «Международного права и прав человека»', { bold: true, line: T1 }),
   c('на дискуссионную тему №12:', { bold: true, line: T1 }),
   c('«ЗАЩИТА БОЛЬНИЦ, ОБРАЗОВАТЕЛЬНЫХ УЧРЕЖДЕНИЙ И ГРАЖДАНСКОЙ ИНФРАСТРУКТУРЫ ВО ВРЕМЯ ВООРУЖЁННЫХ КОНФЛИКТОВ: ПРИ КАКИХ ОБСТОЯТЕЛЬСТВАХ ОСОБО ОХРАНЯЕМЫЕ ОБЪЕКТЫ МОГУТ УТРАТИТЬ МЕЖДУНАРОДНО-ПРАВОВУЮ ЗАЩИТУ»', { bold: true, line: T1 }),
-  c('Выполнил: студент 3 курса факультета', { bold: true, line: T1, align: R, before: 3590 }),
+  c('Выполнил: студент 3 курса факультета', { bold: true, line: T1, align: R, before: 2400 }),
   c('Международного права и сравнительного правоведения', { bold: true, line: T1, align: R }),
   c('Нишонов Салохиддин Хусниддинович', { bold: true, line: T1, align: R }),
-  c('Ташкент – 2026', { bold: true, line: T1, before: 2665 }),
+  c('Ташкент – 2026', { bold: true, line: T1, before: 2250 }),
 ];
 
 // Table of contents (page numbers filled in on the second pass)
 const tocParas = [new Paragraph({
   alignment: AlignmentType.CENTER,
-  spacing: { line: LINE, after: 240 },
-  children: [new PageBreak(), new TextRun({ text: 'ОГЛАВЛЕНИЕ', font: FONT, size: SZ, bold: true })],
+  spacing: { line: LINE, after: 240 }, pageBreakBefore: true,
+  children: [new TextRun({ text: 'ОГЛАВЛЕНИЕ', font: FONT, size: SZ, bold: true })],
 })];
 const tabPos = 11906 - 3 * CM - 1.5 * CM - 10; // text width in twips (A4 width minus margins)
 for (const e of toc) {
