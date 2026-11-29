@@ -5,6 +5,7 @@ const path = require('path');
 const {
   Document, Packer, Paragraph, TextRun, FootnoteReferenceRun, AlignmentType,
   HeadingLevel, Footer, PageNumber, TabStopType, LeaderType, PageBreak, ExternalHyperlink, ImageRun,
+  Table, TableRow, TableCell, WidthType,
 } = require('docx');
 
 function linked(text, size) {
@@ -41,7 +42,7 @@ const body = [];
 let bibNo = 0;
 let inBib = false;
 
-function runs(text) {
+function runs(text, size = SZ, bold = false) {
   const parts = text.split(/(\[\[[\s\S]*?\]\])/);
   const res = [];
   for (const p of parts) {
@@ -58,16 +59,51 @@ function runs(text) {
       };
       res.push(new FootnoteReferenceRun(fnId));
     } else {
-      res.push(new TextRun({ text: p, font: FONT, size: SZ }));
+      res.push(new TextRun({ text: p, font: FONT, size, bold }));
     }
   }
   return res;
 }
 
+const TABLE_W = 9354;
+function makeTable(rows) {
+  const n = rows[0].length;
+  const preset = { 4: [1900, 2600, 2600, 2254], 3: [2600, 3400, 3354], 2: [3000, 6354] };
+  const widths = preset[n] || Array(n).fill(Math.floor(TABLE_W / n));
+  return new Table({
+    width: { size: TABLE_W, type: WidthType.DXA },
+    columnWidths: widths,
+    rows: rows.map((cells, ri) => new TableRow({
+      tableHeader: ri === 0,
+      cantSplit: true,
+      children: cells.map((txt, ci) => new TableCell({
+        width: { size: widths[ci], type: WidthType.DXA },
+        margins: { top: 60, bottom: 60, left: 90, right: 90 },
+        children: [new Paragraph({
+          alignment: AlignmentType.LEFT,
+          spacing: { line: 240, before: 0, after: 0 },
+          children: runs(txt, 24, ri === 0),
+        })],
+      })),
+    })),
+  });
+}
+
 for (const f of files) {
   const lines = fs.readFileSync(path.join(dir, f), 'utf8').split('\n');
+  let tableRows = [];
+  const flushTable = () => {
+    if (tableRows.length) { body.push(makeTable(tableRows)); tableRows = []; }
+  };
   for (const raw of lines) {
     const line = raw.trimEnd();
+    if (line.startsWith('|')) {
+      const cells = line.replace(/^\|/, '').replace(/\|$/, '').split('|').map(x => x.trim());
+      if (cells.every(x => /^-+$/.test(x))) continue;
+      tableRows.push(cells);
+      continue;
+    }
+    flushTable();
     if (!line.trim()) continue;
     if (line.startsWith('# ')) {
       const t = line.slice(2);
@@ -88,6 +124,12 @@ for (const f of files) {
         indent: { firstLine: INDENT },
         spacing: { line: LINE, before: 240, after: 120 },
         children: [new TextRun({ text: t, font: FONT, size: SZ, bold: true })],
+      }));
+    } else if (line.startsWith('^ ')) {
+      body.push(new Paragraph({
+        alignment: AlignmentType.LEFT, keepNext: true,
+        spacing: { line: LINE, before: 120, after: 60 },
+        children: runs(line.slice(2)),
       }));
     } else if (line.startsWith('~ ')) {
       bibNo += 1;
@@ -113,6 +155,7 @@ for (const f of files) {
       }));
     }
   }
+  flushTable();
 }
 
 // Title page
