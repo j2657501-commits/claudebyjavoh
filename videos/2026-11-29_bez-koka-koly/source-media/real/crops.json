@@ -1,0 +1,112 @@
+{
+ "jobs": {
+  "w": 1280,
+  "h": 600,
+  "hl": [
+   [
+    272,
+    290.5,
+    76.375,
+    19
+   ]
+  ],
+  "also": [],
+  "url": "https://www.coca-cola.com/us/en/about-us/faq/how-many-bottling-partners-and-employees-are-part-of-coca-cola-s",
+  "title": "How many bottling partners and employees are part of Coca-Cola’s business?"
+ },
+ "russia": {
+  "w": 1280,
+  "h": 600,
+  "hl": [
+   [
+    305,
+    290.5,
+    284.0625,
+    19
+   ]
+  ],
+  "also": [],
+  "url": "https://www.coca-colacompany.com/media-center/coca-cola-company-suspends-business-russia",
+  "title": "The Coca-Cola Company Suspends its Business in Russia | Press Release"
+ },
+ "dobry": {
+  "w": 1280,
+  "h": 600,
+  "hl": [
+   [
+    518.828125,
+    282,
+    242.328125,
+    36
+   ]
+  ],
+  "also": [],
+  "url": "https://meduza.io/news/2022/08/26/coca-cola-v-rossii-budet-prodavatsya-pod-brendom-dobryy-kola",
+  "title": "Coca-Cola в России будет продаваться под брендом «Добрый кола» — Meduza"
+ },
+ "plastic": {
+  "w": 1280,
+  "h": 600,
+  "hl": [
+   [
+    385.28125,
+    289,
+    30,
+    22
+   ]
+  ],
+  "also": [
+   [
+    192.15625,
+    289,
+    181.953125,
+    22
+   ]
+  ],
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11042729/",
+  "title": "Global producer responsibility for plastic pollution - PMC"
+ },
+ "servings": {
+  "w": 1280,
+  "h": 600,
+  "hl": [
+   [
+    55,
+    289.5,
+    306.328125,
+    21
+   ]
+  ],
+  "also": [
+   [
+    170.421875,
+    262.5,
+    384.71875,
+    21
+   ]
+  ],
+  "url": "https://investors.coca-colacompany.com/about",
+  "title": "About :: The Coca-Cola Company (KO)"
+ },
+ "santa": {
+  "w": 1280,
+  "h": 600,
+  "hl": [
+   [
+    702.09375,
+    290.5,
+    244.984375,
+    19
+   ],
+   [
+    305,
+    312.90625,
+    252.484375,
+    19
+   ]
+  ],
+  "also": [],
+  "url": "https://www.coca-colacompany.com/about-us/history/haddon-sundblom-and-the-coca-cola-santas",
+  "title": "Haddon Sundblom and the Coca-Cola Santas"
+ }
+}

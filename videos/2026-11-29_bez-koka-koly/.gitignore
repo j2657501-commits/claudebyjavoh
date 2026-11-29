@@ -1,0 +1,11 @@
+_frames/
+audio.raw.wav
+audio.wav
+audio.window.wav
+*.render.json
+voice/sfx.wav
+voice/mix.wav
+chunks/*.mp4
+chunks/*.wav
+chunks/list.txt
+chunks/log.txt

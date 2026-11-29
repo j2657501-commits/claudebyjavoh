@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Минус Кока-Кола</title>
+<link rel="stylesheet" href="fonts/g.css">
+<style>
+:root{--ink:#221e1a;--cola:#c8102e;--paper:#f6f0e4;--hl:#ffd83a}
+html,body{margin:0;background:#111;overflow:hidden}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:#d8c9ab url(art/wall.jpg);background-size:1024px}
+#cam{position:absolute;inset:0;transform-origin:960px 540px}
+#world,#near{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
+.abs{position:absolute;left:0;top:0}
+.sh{filter:drop-shadow(0 10px 12px rgba(50,30,10,.32)) drop-shadow(0 2px 2px rgba(50,30,10,.25))}
+.pp{background:var(--paper) url(art/paper.jpg);background-size:768px}
+.serif{font-family:'PT Serif',serif;font-weight:700;color:var(--ink)}
+.sans{font-family:'Golos Text',sans-serif;color:var(--ink)}
+.hand{font-family:'Caveat',cursive;font-weight:600;color:var(--ink)}
+.mk{position:absolute;background:var(--hl);mix-blend-mode:multiply;transform-origin:0 50%;transform:scaleX(0);border-radius:3px}
+.pin{position:absolute;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a7a,#b3261e 55%,#6d130e);box-shadow:3px 6px 6px rgba(0,0,0,.35)}
+.tag{position:absolute;font:600 30px 'Golos Text',sans-serif;color:#5b4f42;white-space:nowrap}
+#hud{position:absolute;inset:0;pointer-events:none}
+.cap{position:absolute;left:96px;bottom:72px;max-width:1660px;opacity:0}
+.cap .in{padding:20px 40px 24px;font:700 56px/1.18 'Golos Text',sans-serif;color:var(--ink)}
+.cap .w{display:inline-block;white-space:pre}
+.cap .k{color:var(--cola)}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(40,20,5,.28) 100%)}
+</style></head>
+<body><div id="stage"><div id="cam"><div id="world"></div><div id="near"></div></div><div id="vig"></div><div id="hud"></div></div>
+<script src="sfx.js"></script><script src="art/map.js"></script><script src="art/crops.js"></script>
+<script>
+"use strict";
+// ================= helpers (everything is a pure function of t) =================
+const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), P=(t,a,b)=>cl((t-a)/(b-a));
+const eo=p=>1-Math.pow(1-cl(p),4), eio=p=>{p=cl(p);return p*p*(3-2*p)}, ei=p=>cl(p)*cl(p), lerp=(a,b,p)=>a+(b-a)*p;
+const back=(p,s=1.9)=>{p=cl(p)-1;return 1+p*p*((s+1)*p+s)};
+const spr=(dt,amp,f=3.2,z=0.42)=>dt<0||dt>2.5?0:amp*Math.exp(-z*f*6.283*dt)*Math.sin(f*6.283*Math.sqrt(1-z*z)*dt)*1.6;
+const rnd=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const W=document.getElementById('world'), N=document.getElementById('near'), HUD=document.getElementById('hud');
+function el(tag,cls,css,parent,html){const e=document.createElement(tag);if(cls)e.className=cls;if(css)e.style.cssText=css;if(html!=null)e.innerHTML=html;(parent||W).appendChild(e);return e}
+function jag(w,h,seed,amp=5,step=22){const r=rnd(seed),pts=[];const j=()=> (r()-.5)*2*amp;
+  for(let x=0;x<w;x+=step)pts.push([x,cl(j()+amp*0.4,0,amp*2)]);
+  for(let y=0;y<h;y+=step)pts.push([w-cl(j()+amp*0.4,0,amp*2),y]);
+  for(let x=w;x>0;x-=step)pts.push([x,h-cl(j()+amp*0.4,0,amp*2)]);
+  for(let y=h;y>0;y-=step)pts.push([cl(j()+amp*0.4,0,amp*2),y]);
+  return 'polygon('+pts.map(p=>p[0].toFixed(1)+'px '+p[1].toFixed(1)+'px').join(',')+')'}
+const tf=(e,x,y,r=0,sx=1,sy)=>{e.style.transform=`translate(${x.toFixed(2)}px,${y.toFixed(2)}px) rotate(${r.toFixed(3)}deg) scale(${sx.toFixed(4)},${(sy==null?sx:sy).toFixed(4)})`};
+const show=(e,on)=>{const v=on?'block':'none';if(e.style.display!==v)e.style.display=v};
+const EV=[]; const ev=(t,n,o)=>EV.push([t,n,o||{}]);
+const UPD=[];
+const SVGNS='http://www.w3.org/2000/svg';
+const svgEl=(tag,attrs,parent)=>{const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e};
+
+// wall in world space (so the overview shot shows one continuous board)
+el('div','abs','left:-3200px;top:-4600px;width:19800px;height:10000px;background:#d8c9ab url(art/wall.jpg);background-size:1024px');
+
+// shared defs
+const DEFS=el('div','abs','width:0;height:0',document.body);
+DEFS.innerHTML=`<svg width="0" height="0"><defs>
+<linearGradient id="gRed" x1="0" x2="1"><stop offset="0" stop-color="#5e0610"/><stop offset=".16" stop-color="#a50d1c"/><stop offset=".36" stop-color="#e0293a"/><stop offset=".44" stop-color="#ff7b78"/><stop offset=".52" stop-color="#d21b2e"/><stop offset=".85" stop-color="#8c0a17"/><stop offset="1" stop-color="#4d040c"/></linearGradient>
+<linearGradient id="gPlain" x1="0" x2="1"><stop offset="0" stop-color="#6d6658"/><stop offset=".2" stop-color="#b3ab98"/><stop offset=".4" stop-color="#ece6d6"/><stop offset=".48" stop-color="#fffaf0"/><stop offset=".6" stop-color="#c9c0aa"/><stop offset="1" stop-color="#5f584b"/></linearGradient>
+<linearGradient id="gKraft" x1="0" x2="1"><stop offset="0" stop-color="#5d4a32"/><stop offset=".25" stop-color="#9c805a"/><stop offset=".45" stop-color="#d2b88f"/><stop offset=".6" stop-color="#a88b62"/><stop offset="1" stop-color="#4e3d28"/></linearGradient>
+<linearGradient id="gTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7f8fa"/><stop offset=".5" stop-color="#a9adb3"/><stop offset="1" stop-color="#dfe2e6"/></linearGradient>
+<linearGradient id="gTab" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#c6cad0"/><stop offset=".6" stop-color="#8e939a"/><stop offset="1" stop-color="#eef0f2"/></linearGradient>
+<radialGradient id="gPin" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ff8a7a"/><stop offset=".55" stop-color="#c8102e"/><stop offset="1" stop-color="#6d0a12"/></radialGradient>
+<linearGradient id="voidg" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#3c2f24"/><stop offset="1" stop-color="#7d6b54"/></linearGradient>
+<filter id="holefx" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" result="d"/>
+<feOffset in="d" dx="3" dy="6" result="o"/><feComposite in="d" in2="o" operator="out" result="inv"/><feGaussianBlur in="inv" stdDeviation="3" result="b"/><feFlood flood-color="#120c06" flood-opacity=".9"/><feComposite in2="b" operator="in" result="sh"/>
+<feComposite in="sh" in2="d" operator="in" result="sh2"/><feMerge><feMergeNode in="d"/><feMergeNode in="sh2"/></feMerge></filter>
+<filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="2" seed="5"/><feDisplacementMap in="SourceGraphic" scale="2.4"/></filter>
+</defs></svg>`;
+
+// ---------- a can (paper cut-out). kind: red | plain | kraft ----------
+function canSVG(w,h,kind,label){const ry=w*0.17,g={red:'gRed',plain:'gPlain',kraft:'gKraft'}[kind];
+  return `<svg width="${w+12}" height="${h+12}" viewBox="-6 -6 ${w+12} ${h+12}" style="overflow:visible;display:block"><g filter="url(#rough)">
+  <path d="M0 ${ry} L0 ${h-ry} A${w/2} ${ry} 0 0 0 ${w} ${h-ry} L${w} ${ry} Z" fill="#fffaf0" stroke="#fffaf0" stroke-width="9" stroke-linejoin="round"/>
+  <ellipse cx="${w/2}" cy="${ry}" rx="${w/2}" ry="${ry}" fill="#fffaf0" stroke="#fffaf0" stroke-width="9"/>
+  <path d="M0 ${ry} L0 ${h-ry} A${w/2} ${ry} 0 0 0 ${w} ${h-ry} L${w} ${ry} Z" fill="url(#${g})"/>
+  <path d="M0 ${h-ry*2.1} L0 ${h-ry} A${w/2} ${ry} 0 0 0 ${w} ${h-ry} L${w} ${h-ry*2.1} A${w/2} ${ry} 0 0 1 0 ${h-ry*2.1} Z" fill="url(#gTop)" opacity=".85"/>
+  ${label?`<path d="M0 ${h*0.38} L0 ${h*0.62} A${w/2} ${ry} 0 0 0 ${w} ${h*0.62} L${w} ${h*0.38} A${w/2} ${ry} 0 0 1 0 ${h*0.38} Z" fill="#f3ecdc" opacity=".95"/>`:''}
+  <ellipse cx="${w/2}" cy="${ry}" rx="${w/2}" ry="${ry}" fill="url(#gTop)"/>
+  <ellipse cx="${w/2}" cy="${ry*1.05}" rx="${w/2*0.86}" ry="${ry*0.78}" fill="#c2c6cc" stroke="#8d9299" stroke-width="${w/90}"/>
+  <ellipse cx="${w*0.62}" cy="${ry*1.0}" rx="${w*0.12}" ry="${ry*0.34}" fill="#7d828a" opacity=".7"/></g></svg>`}
+// ---------- the pull-tab ring: the hero ----------
+const RING_W=130,RING_H=70;
+function ringEl(parent){const d=el('div','abs',`width:${RING_W}px;height:${RING_H}px;z-index:90;transform-origin:0 0`,parent);
+  d.innerHTML=`<svg width="${RING_W}" height="${RING_H}" viewBox="0 0 130 70" style="overflow:visible;display:block;filter:drop-shadow(4px 9px 6px rgba(30,15,5,.45))">
+  <path fill-rule="evenodd" d="M35 3 H98 A32 32 0 0 1 98 67 H35 A32 32 0 0 1 35 3 Z M36 15 A20 20 0 0 0 36 55 H62 A20 20 0 0 0 62 15 Z M98 27 A8 8 0 1 0 98.1 27 Z" fill="url(#gTab)" stroke="#55595f" stroke-width="2.2"/>
+  <path d="M40 9 H95" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg>`;return d}
+
+// paper card
+function card(x,y,w,h,rot,seed,parent,cls){const wrap=el('div','abs sh',`width:${w}px;height:${h}px`,parent);const inn=el('div','abs pp '+(cls||''),`width:${w}px;height:${h}px;clip-path:${jag(w,h,seed)}`,wrap);tf(wrap,x,y,rot);wrap.inn=inn;return wrap}
+// evidence clipping: a window of a real screenshot with marker rects; drops onto the board at t0
+function clip(name,x,y,dispW,rot,seed,src,t0){
+  const c=CROPS[name],s=dispW/c.w,p=16,w=dispW+2*p,h=c.h*s+2*p;
+  const wrap=el('div','abs sh',`width:${w}px;height:${h}px;transform-origin:50% 0`);
+  const inn=el('div','abs',`width:${w}px;height:${h}px;background:#fff;clip-path:${jag(w,h,seed,4,26)}`,wrap);
+  const vp=el('div','abs',`left:${p}px;top:${p}px;width:${dispW}px;height:${c.h*s}px;overflow:hidden`,inn);
+  el('img','abs',`left:${-c.view[0]*s}px;top:${-c.view[1]*s}px;width:${1280*s}px`,vp).src='source-media/real/'+name+'.png';
+  const mk={};for(const k of ['hl','also'])mk[k]=c[k].map(b=>el('div','mk',`left:${b[0]*s-4}px;top:${b[1]*s-2}px;width:${b[2]*s+8}px;height:${b[3]*s+4}px`,vp));
+  el('div','pin',`left:${w/2-15}px;top:-12px`,wrap);
+  el('div','tag',`left:${p}px;top:${h+12}px;font-size:34px`,wrap,src);
+  const o={wrap,mk,x,y,w,h,s,p,c};
+  UPD.push(t=>{const q=t-t0;show(wrap,q>-0.02);if(q<0)return;const a=eo(cl(q/0.42));tf(wrap,x,y-(1-a)*120,rot+(1-a)*-5+spr(q-0.42,0.8,2.2),1+(1-a)*0.12)});
+  ev(t0,'swish',{gain:0.35});ev(t0+0.4,'paper',{dur:0.25,gain:0.45});
+  return o}
+const mark=(o,k,t,t0,dur=0.5)=>o.mk[k].forEach((m,i)=>{const n=o.mk[k].length,a=t0+i*dur/n;m.style.transform=`scaleX(${eio(P(t,a,a+dur/n)).toFixed(3)})`});
+// hand-drawn red ellipse (обводка) around a world point
+function ring2(cx,cy,rx,ry,t0,dur=0.45,parent,width=7){const d=el('div','abs',`width:0;height:0;z-index:70`,parent);
+  d.innerHTML=`<svg width="${rx*2+40}" height="${ry*2+40}" style="position:absolute;left:${-rx-20}px;top:${-ry-20}px;overflow:visible"><path d="M${rx*0.2+20} ${20+ry*0.15} C ${rx*1.6+20} ${-ry*0.25+20}, ${rx*2.25+20} ${ry*1.6+20}, ${rx+20} ${ry*2+20} S ${-rx*0.15+20} ${ry*0.9+20}, ${rx*0.55+20} ${ry*0.05+16}" fill="none" stroke="#c8102e" stroke-width="${width}" stroke-linecap="round"/></svg>`;
+  tf(d,cx,cy);const pth=d.querySelector('path');let L=0;
+  return {d,upd:(t,hide)=>{if(!L){L=pth.getTotalLength();pth.style.strokeDasharray=L}show(d,t>t0&&!(hide!=null&&t>hide));pth.style.strokeDashoffset=(L*(1-eio(P(t,t0,t0+dur)))).toFixed(1)}}}
+
+// ================= CAPTIONS (screen space, paper strip) =================
+const CAPS=[];
+function caption(t0,t1,text){const wrap=el('div','cap sh','',HUD);const inn=el('div','in pp','',wrap);
+  let on=false;const words=text.split(' ').map(wd=>{const st=wd.startsWith('*');if(st)on=true;const k=on;if(wd.includes('*')&&(!st||wd.indexOf('*',1)>0))on=false;return el('span','w'+(k?' k':''),'',inn,wd.replace(/\*/g,'')+' ')});
+  CAPS.push({t0,t1,wrap,inn,words});}
+UPD.push(t=>{for(const c of CAPS){const on=t>=c.t0-0.05&&t<c.t1+0.3;show(c.wrap,on);if(!on)continue;
+  if(!c.clip){c.inn.style.clipPath=jag(c.inn.offsetWidth,c.inn.offsetHeight,7+CAPS.indexOf(c),4,24);c.clip=1}
+  const pin=eo(P(t,c.t0,c.t0+0.3)),pout=ei(P(t,c.t1,c.t1+0.25));
+  c.wrap.style.opacity=(pin*(1-pout)).toFixed(3);tf(c.wrap,(1-pin)*-50,pout*50,-0.6+(1-pin)*-2.5);
+  c.words.forEach((w,i)=>{const p=eo(P(t,c.t0+0.05+i*0.05,c.t0+0.33+i*0.05));w.style.transform=`translateY(${((1-p)*24).toFixed(1)}px)`;w.style.opacity=p.toFixed(3)})}});
+
+// ================= CAMERA =================
+const CAMK=[];const key=(t,x,y,z)=>CAMK.push([t,x,y,z]);
+const ACC=[];const acc=(t,a)=>ACC.push([t,a]);
+function camAt(t){const K=CAMK;if(t<=K[0][0])return K[0].slice(1);
+  for(let i=0;i<K.length-1;i++){const a=K[i],b=K[i+1];if(t<=b[0]){const p=eio((t-a[0])/(b[0]-a[0]||1));const zz=a[3]*Math.pow(b[3]/a[3],p);
+      // move in screen space: interpolate the target point weighted by zoom so big zoom-outs do not swing
+      const wa=1/a[3],wb=1/b[3],pw=(p*wb)/((1-p)*wa+p*wb)||p;const pp=Math.abs(Math.log(b[3]/a[3]))>0.7?pw:p;
+      return [a[1]+(b[1]-a[1])*pp,a[2]+(b[2]-a[2])*pp,zz]}}
+  return K[K.length-1].slice(1)}
+const drift=(t,ph,f)=>Math.sin(t*f*6.283+ph)+0.5*Math.sin(t*f*1.83*6.283+ph*1.7);
+const CAMEL=document.getElementById('cam');
+UPD.push(t=>{let [cx,cy,z]=camAt(t);for(const a of ACC)z*=1+spr(t-a[0],a[1]);z*=1+0.012*Math.sin(t*6.283/7.3);
+  const dx=5*drift(t,0.3,0.061),dy=3.5*drift(t,1.9,0.083),rot=0.28*drift(t,4.1,0.047);
+  W.style.transform=`translate(${(960-cx*z+dx).toFixed(2)}px,${(540-cy*z+dy).toFixed(2)}px) scale(${z.toFixed(5)})`;
+  const k=1.45;N.style.transform=`translate(${(960-cx*z*k+dx*1.5).toFixed(2)}px,${(540-cy*z*k+dy*1.5).toFixed(2)}px) scale(${(z*1.15).toFixed(5)})`;
+  N.style.opacity=cl((z-0.45)/0.3).toFixed(3);
+  CAMEL.style.transform=`rotate(${rot.toFixed(3)}deg)`;window.__cam=[cx,cy,z]});
+
+// ================= THE RING: keyframed path =================
+// RK entries: [t,x,y,rot,scale,flat(0..1), linear?]
+const RK=[];const rk=(t,x,y,r=0,s=1,flat=0,lin=0)=>RK.push([t,x,y,r,s,flat,lin]);
+function ringKey(t){const K=RK;if(t<=K[0][0])return K[0].slice(1,6);
+  for(let i=0;i<K.length-1;i++){const a=K[i],b=K[i+1];if(t<=b[0]){const q=(t-a[0])/(b[0]-a[0]||1),p=b[6]?q:eio(q);return [1,2,3,4,5].map(j=>a[j]+(b[j]-a[j])*p)}}
+  return K[K.length-1].slice(1,6)}
+// a linear sweep through points; returns the time each point is passed
+function sweep(t0,t1,pts,r=0,s=1){let L=0;const d=[0];for(let i=1;i<pts.length;i++){L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);d.push(L)}
+  return pts.map((p,i)=>{const tt=t0+(t1-t0)*(L?d[i]/L:0);rk(tt,p[0],p[1],r+(i%2?8:-8),s,0,1);return tt})}
+const RING=ringEl(W);
+const ringOverride=[]; // functions (t)=>[x,y,r,s,flat] | null
+UPD.push(t=>{let st=null;for(const f of ringOverride){st=f(t);if(st)break}
+  if(!st){st=ringKey(t);const bob=Math.sin(t*2.1)*6,wob=Math.sin(t*1.3)*4;st=[st[0],st[1]+bob,st[2]+wob,st[3],st[4]]}
+  const [x,y,r,s,flat]=st;RING.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${r.toFixed(2)}deg) scale(${s.toFixed(3)},${(s*(1-0.58*flat)).toFixed(3)}) translate(${-RING_W/2}px,${-RING_H/2}px)`;
+  window.__ring=[x,y]});
+
+// =====================================================================
+// S1 — 0…5.4  кольцо открывает банку и выдёргивает её из листа; остаётся дыра
+// =====================================================================
+const CX=960,CTOP=300,CW=300,CH=540,CRY=CW*0.17;
+const holeBox=el('div','abs',`width:${CW+40}px;height:${CH+40}px`);tf(holeBox,CX-CW/2-20,CTOP-20);
+holeBox.innerHTML=`<svg width="${CW+40}" height="${CH+40}" style="overflow:visible"><path filter="url(#holefx)" d="M20 ${20+CRY} A${CW/2} ${CRY} 0 0 1 ${CW+20} ${20+CRY} L${CW+20} ${CH+20-CRY} A${CW/2} ${CRY} 0 0 1 20 ${CH+20-CRY} Z" fill="url(#voidg)" stroke="#fffaf0" stroke-width="5" stroke-linejoin="round"/></svg>`;
+const canShadow=el('div','abs',`width:${CW*1.1}px;height:60px;border-radius:50%;background:radial-gradient(closest-side,rgba(40,20,5,.55),rgba(40,20,5,0))`);
+const can=el('div','abs',`width:${CW+12}px;height:${CH+12}px;transform-origin:50% 100%;z-index:5`,W,canSVG(CW,CH,'red'));
+const YANK=1.15,LAND=57.28;
+function canState(t){ // returns {x,y,sy,rot,on}
+  if(t<0.95){const sh=t>0.3?Math.sin(t*90)*cl((0.95-t)*3)*1.4*(t<0.9?1:0):0;return {x:CX+sh,y:CTOP,sy:1,rot:sh*0.15,on:1}}
+  if(t<YANK){const p=eo(P(t,0.95,YANK));return {x:CX,y:CTOP-p*30,sy:1+0.13*p,rot:0,on:1}}
+  const d=t-YANK;return {x:CX+d*260,y:CTOP-30-1600*d-2600*d*d,sy:1.13-0.1*cl(d*4),rot:d*28,on:d<0.9}}
+UPD.push(t=>{const c=canState(t);show(can,c.on);holeBox.style.opacity=t<YANK?0:(1-P(t,LAND,LAND+0.06)).toFixed(3);
+  tf(can,c.x-CW/2-6,c.y-6-(c.sy-1)*CH,c.rot,1/Math.sqrt(c.sy),c.sy);
+  tf(canShadow,CX-CW*0.55,CTOP+CH-30,0,t<YANK?1:Math.max(0,1-(t-YANK)*5));canShadow.style.opacity=t<YANK?1:Math.max(0,1-(t-YANK)*5)});
+// bubbles from the opening
+const BUB=[];{const r=rnd(21);for(let i=0;i<56;i++){const s=6+r()*16;BUB.push({d:el('div','abs',`width:${s}px;height:${s}px;border-radius:50%;border:2.5px solid rgba(255,250,240,.9);background:rgba(120,40,20,.25);z-index:8`),t0:0.3+r()*0.75,vx:(r()-.5)*260,vy:-(380+r()*520),ph:r()*6,s})}}
+function bubbles(list,t,ox,oy){for(const b of list){const q=t-b.t0;show(b.d,q>0&&q<1.3);if(q<=0||q>=1.3)continue;
+  tf(b.d,ox+b.vx*q+Math.sin(q*9+b.ph)*14-b.s/2,oy+b.vy*q+260*q*q,0,1+q*0.4);b.d.style.opacity=(1-cl((q-0.7)/0.6)).toFixed(3)}}
+UPD.push(t=>{const c=canState(Math.min(t,YANK));bubbles(BUB,t,c.x+30,c.y+10)});
+// torn paper bits flying off the hole edge at the yank
+const BITS=[];{const r=rnd(31);for(let i=0;i<16;i++){const a=r()*Math.PI*2;BITS.push({d:el('div','abs pp',`width:${14+r()*22}px;height:${8+r()*14}px;z-index:6`),a,v:350+r()*600,sp:r()*720-360,x:CX+Math.cos(a)*CW*0.5,y:CTOP+CH/2+Math.sin(a)*CH*0.5})}}
+UPD.push(t=>{const d=t-YANK;for(const b of BITS){show(b.d,d>0&&d<1.2);if(d<=0||d>=1.2)continue;tf(b.d,b.x+Math.cos(b.a)*b.v*d,b.y+Math.sin(b.a)*b.v*d+900*d*d,b.sp*d);b.d.style.opacity=(1-cl((d-0.8)/0.4)).toFixed(3)}});
+// ring rides on the can top until the yank, then breaks free and comes back to hover
+ringOverride.push(t=>{if(t>=1.45)return null;const c=canState(t),lift=eio(P(t,0.06,0.32));
+  const x=c.x+38,y=c.y+CRY*0.9-(c.sy-1)*CH-lift*26;
+  if(t<YANK+0.05)return [x,y,-lift*30-(t>0.95?eo(P(t,0.95,YANK))*25:0),0.95,1-lift*0.8];
+  const d=t-YANK-0.05;return [x+d*120,y-900*d,-55-d*400,0.95+d*0.5,0]});
+rk(1.45,1020,-60,-180,1.15);rk(2.1,1290,400,-370,1.05);rk(2.4,1260,430,-355,1);rk(4.6,1250,400,-358,1);
+rk(4.85,1330,380,-330,1.05);rk(5.55,3080,520,-300,1.25);
+ev(0.0,'tick',{gain:0.3});ev(0.3,'fizz',{dur:1.7,gain:1.0});ev(0.31,'clink',{gain:0.5});
+ev(0.95,'tear',{dur:0.3,gain:0.8});ev(YANK,'whoosh',{dur:0.45,gain:0.6,size:0.8});ev(YANK,'impact',{size:0.7,gain:0.7});ev(YANK+0.02,'paper',{dur:0.5,gain:0.6});
+ev(2.05,'clink',{gain:0.35});ev(4.8,'whoosh',{dur:0.7,gain:0.55,size:1.3});
+acc(YANK,0.035);acc(4.06,0.018);
+key(0,960,560,1.2);key(0.9,960,540,1.28);key(1.6,960,470,1.1);key(3.2,1010,560,1.0);key(4.85,1030,580,1.04);
+caption(0.95,3.95,'Что будет, если завтра с лица Земли исчезнет *Кока-Кола?*');
+caption(4.0,5.35,'Вся. *Сразу.*');
+
+// =====================================================================
+// S2 — 5.4…16.3  карта: 2,2 млрд порций, 200+ стран; кольцо срывает булавки
+// =====================================================================
+const MX=2300,MY=230;
+const mapCard=card(MX-60,MY-50,1820,980,-0.5,41,W);
+const mapBox=el('div','abs',`width:1700px;height:880px`);tf(mapBox,MX,MY);
+const msvg=svgEl('svg',{width:1700,height:880,style:'overflow:visible'},mapBox);
+svgEl('path',{d:MAP.sphere,fill:'#ece2cc',stroke:'#8a7b63','stroke-width':2},msvg);
+svgEl('path',{d:MAP.land,fill:'#c9b791',stroke:'#4a3d2e','stroke-width':1.6,'stroke-linejoin':'round'},msvg);
+const gDots=svgEl('g',{},msvg),gPins=svgEl('g',{},msvg);
+const PINS=MAP.pins.map((p,i)=>{const special=p[2]==='192'||p[2]==='408';
+  const dot=svgEl('circle',{cx:p[0],cy:p[1],r:5,fill:'#7b6f60',opacity:special?0:1,display:'none'},gDots);
+  const g=svgEl('g',{},gPins);svgEl('ellipse',{cx:3,cy:9,rx:7,ry:3,fill:'rgba(30,15,5,.35)'},g);
+  svgEl('circle',{cx:0,cy:0,r:9,fill:special?'#8d8273':'url(#gPin)',stroke:'#fffaf0','stroke-width':2},g);
+  return {g,dot,x:p[0],y:p[1],special,name:p[3],tin:5.75+p[0]/1700*1.2+((i*37)%11)/110}});
+const SW0=15.25,SW1=16.05;
+const pinT=PINS.map(p=>SW0+(p.x/1700)*(SW1-SW0));
+UPD.push(t=>{PINS.forEach((p,i)=>{const qi=t-p.tin;if(qi<0){p.g.setAttribute('display','none');return}
+  const tp=pinT[i];p.dot.setAttribute('display',t>tp?'inline':'none');let x=p.x,y=p.y,sc=1,op=1;
+  if(qi<0.35){const a=eo(qi/0.35);y-=(1-a)*60;sc=0.6+0.4*a}
+  sc*=1+spr(qi-0.35,0.25,3)+ (t>11.0&&t<11.85?0.3*Math.max(0,Math.sin((t-11.0)*7-p.x/250)) : 0);
+  if(!p.special&&t>tp){const d=t-tp;if(d>0.7){p.g.setAttribute('display','none');return}x+=d*90*((i%3)-1);y-=d*620-d*d*900;op=1-cl(d/0.7);sc*=1+d}
+  p.g.setAttribute('display','inline');p.g.setAttribute('transform',`translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${sc.toFixed(3)})`);if(op<1)p.g.setAttribute('opacity',op.toFixed(3))})});
+PINS.filter((p,i)=>!p.special&&i%6===0).slice(0,14).forEach((p,k)=>ev(p.tin+0.3,'tick',{gain:0.25,k:0.9+k*0.02}));
+ev(5.8,'paper',{dur:1.1,gain:0.35});
+[...pinT].filter((_,i)=>!PINS[i].special).sort((a,b)=>a-b).filter((_,i)=>i%12===0).forEach((tt,k)=>ev(tt,'pop',{gain:0.38,k:0.85+k*0.03}));
+ev(SW0-0.4,'riser',{dur:0.45,gain:0.3});ev(SW1,'impact',{size:0.6,gain:0.55});
+// counter + real screenshot
+const cntCard=card(2290,-420,1010,330,-1.2,43,W);
+const cnt=el('div','abs serif','font-size:140px;line-height:1;white-space:nowrap;letter-spacing:-2px;color:#c8102e',cntCard);tf(cnt,40,40);
+el('div','abs sans','font-size:58px;font-weight:700;white-space:nowrap',cntCard,'порций в день');tf(el('div','abs','',cntCard),0,0);
+cntCard.lastChild.previousSibling.style.transform='translate(44px,205px)';
+UPD.push(t=>{const p=eio(P(t,7.2,8.85));const v=Math.round(2200000000*Math.pow(p,1.6)/1e5)*1e5;cnt.textContent=v.toLocaleString('ru-RU').replace(/ /g,' ');
+  show(cntCard,t>6.95);const q=eo(P(t,6.95,7.35));tf(cntCard,2290-(1-q)*80,-420-(1-q)*60,-1.2-(1-q)*6+spr(t-7.35,0.6,2.4),1+(1-q)*0.1)});
+for(let k=0;k<10;k++)ev(7.25+k*0.16,'tick',{gain:0.22,k:1+k*0.04});
+const srv=clip('servings',3420,-470,1100,1.4,47,'The Coca-Cola Company · investors.coca-colacompany.com',8.9);
+UPD.push(t=>{mark(srv,'hl',t,9.5,0.5);mark(srv,'also',t,10.05,0.5)});
+const cubaC=ring2(MX+MAP.pins.find(p=>p[2]==='192')[0],MY+MAP.pins.find(p=>p[2]==='192')[1],46,34,13.2,0.4,W);
+const nkC=ring2(MX+MAP.pins.find(p=>p[2]==='408')[0],MY+MAP.pins.find(p=>p[2]==='408')[1],46,34,14.0,0.4,W);
+const cubaT=el('div','abs hand','font-size:64px;color:#c8102e;white-space:nowrap;z-index:70',W,'Куба');
+const nkT=el('div','abs hand','font-size:64px;color:#c8102e;white-space:nowrap;z-index:70',W,'КНДР');
+const tag200=el('div','abs hand','font-size:66px;white-space:nowrap;z-index:70',W,'200+ стран и территорий');
+UPD.push(t=>{cubaC.upd(t);nkC.upd(t);const cb=MAP.pins.find(p=>p[2]==='192'),nk=MAP.pins.find(p=>p[2]==='408');
+  show(cubaT,t>13.3);tf(cubaT,MX+cb[0]-200,MY+cb[1]-30-eo(P(t,13.3,13.6))*20,-4);cubaT.style.opacity=eo(P(t,13.3,13.6));
+  show(nkT,t>14.1);tf(nkT,MX+nk[0]+56,MY+nk[1]-60-eo(P(t,14.1,14.4))*20,-3);nkT.style.opacity=eo(P(t,14.1,14.4));
+  show(tag200,t>11.0);tf(tag200,MX+60,MY+700-eo(P(t,11.0,11.35))*24,-3);tag200.style.opacity=eo(P(t,11.0,11.35))});
+ev(13.2,'paper',{dur:0.35,gain:0.4});ev(14.0,'paper',{dur:0.35,gain:0.4});ev(11.0,'swish',{gain:0.3});
+// ring: hovers over the map, then sweeps through every pin
+rk(6.9,3000,340,-300,1.15);rk(7.5,2210,-330,-280,1.0);rk(10.0,2200,-320,-282,1.0);rk(10.6,2400,500,-300,1.1);rk(12.9,2450,520,-300,1.1);
+rk(SW0-0.25,MX-80,MY+420,-290,1.3);sweep(SW0,SW1,[[MX,MY+420],[MX+850,MY+260],[MX+1700,MY+420]],-300,1.3);
+rk(16.45,4600,700,-250,1.2);
+key(5.6,3150,650,0.98);key(6.9,3150,640,1.0);key(7.35,2800,-240,1.05);key(8.9,2820,-235,1.1);key(9.45,3990,-360,1.25);key(10.7,4000,-355,1.32);key(11.3,3150,660,0.98);key(11.8,3150,640,1.0);
+key(13.0,2900,600,1.02);key(14.6,3300,580,1.04);key(15.2,3150,640,0.98);key(16.1,3200,650,1.0);
+acc(SW1,0.02);
+caption(5.55,9.6,'Каждый день её напитки пьют *2 200 000 000* раз —');
+caption(9.65,11.7,'в *200* с лишним странах.');
+caption(11.8,15.1,'Официально их нет только на *Кубе* и в *Северной Корее.*');
+caption(15.15,16.4,'Теперь — *везде.*');
+
+// =====================================================================
+// S3 — 16.4…22.0  700 фигурок (по 1000 человек) у конвейера; бутылки исчезают
+// =====================================================================
+const JX=4720,JY=270,JC=50,JR=14,JCW=27,JCH=44;
+const jobCard=card(JX-50,JY-110,JC*JCW+100,JR*JCH+170,0.6,51,W);
+const FIGP='M14 27 Q26 22 38 27 L42 44 L45 66 L41 67 L39 50 L39 72 L35 118 L28 118 L26 80 L24 118 L17 118 L13 72 L13 50 L11 67 L7 66 L10 44 Z M16 13 a10 10 0 1 0 20 0 a10 10 0 1 0 -20 0 Z';
+const jb=el('div','abs',`width:${JC*JCW}px;height:${JR*JCH}px`);tf(jb,JX,JY);
+const jsv=svgEl('svg',{width:JC*JCW,height:JR*JCH,style:'overflow:visible'},jb);const dfs=svgEl('defs',{},jsv);svgEl('path',{id:'fg',d:FIGP},dfs);
+const FIGS=[];{const r=rnd(55);for(let i=0;i<JC*JR;i++){const c=i%JC,rw=Math.floor(i/JC),x=c*JCW+JCW/2-10+(r()-.5)*5,y=rw*JCH+(r()-.5)*4;
+  const u=svgEl('use',{href:'#fg',fill:'#2a2521'},jsv);FIGS.push({u,x,y,ti:16.95+(JR-1-rw)/JR*1.4+r()*0.35,last:-1})}}
+UPD.push(t=>{for(const f of FIGS){const q=cl((t-f.ti)/0.35),st=Math.round(q*10);if(st===f.last)continue;f.last=st;
+  const g=Math.round(42+q*96),sag=1-0.08*q;f.u.setAttribute('fill',`rgb(${g+4},${g},${g-6})`);
+  f.u.setAttribute('transform',`translate(${f.x.toFixed(1)},${(f.y+120*0.34*(1-sag)).toFixed(1)}) scale(0.34,${(0.34*sag).toFixed(4)})`)}});
+el('div','abs hand','font-size:52px;white-space:nowrap',W,'1 фигурка = 1 000 человек').style.transform=`translate(${JX}px,${JY-100}px) rotate(-1deg)`;
+// conveyor
+const BY=JY+JR*JCH+130,BX0=JX-60,BX1=JX+JC*JCW+60;
+const belt=el('div','abs',`width:${BX1-BX0}px;height:34px;background:repeating-linear-gradient(90deg,#3a332c 0 26px,#4a423a 26px 52px);border-radius:17px;border:5px solid #fffaf0;box-shadow:0 10px 12px rgba(40,20,5,.35)`);
+const BOT=[];for(let i=0;i<19;i++)BOT.push({d:el('div','abs','width:52px;height:120px;z-index:4',W,canSVG(46,108,'red')),i});
+const BSTOP=17.55,BS0=16.6;
+const botX=(i,t)=>{const v=110,tt=Math.min(t,BSTOP)+ (t>BSTOP?0:0);return BX0+((i*72+v*tt)%(BX1-BX0-60))};
+const botT=BOT.map(b=>BS0+cl((botX(b.i,BS0)-BX0)/(BX1-BX0))*(BSTOP-BS0));
+UPD.push(t=>{const off=(Math.min(t,BSTOP)*110)%52;belt.style.backgroundPosition=`${off}px 0`;tf(belt,BX0,BY);
+  BOT.forEach((b,k)=>{const x=botX(b.i,t),tp=botT[k],d=t-tp;show(b.d,d<0.6);if(d>=0.6)return;
+    if(d<0)tf(b.d,x,BY-112,0);else tf(b.d,x+d*60,BY-112-d*900+d*d*600,d*300,1-d)})});
+botT.forEach((tt,k)=>{if(k%2===0)ev(tt,'pop',{gain:0.35,k:0.8+k*0.02})});ev(BSTOP,'downer',{dur:0.9,gain:0.5});ev(17.0,'paper',{dur:1.6,gain:0.25});
+sweep(BS0,BSTOP,[[BX0,BY-60],[BX1,BY-60]],-270,1.1);
+const bigN=card(4700,-470,820,330,-1.5,57,W);
+const bigNum=el('div','abs serif','font-size:170px;line-height:1;color:#c8102e;white-space:nowrap',bigN);tf(bigNum,40,30);
+el('div','abs sans','font-size:58px;font-weight:700;white-space:nowrap;transform:translate(46px,215px)',bigN,'человек в системе');
+UPD.push(t=>{show(bigN,t>17.6);const q=eo(P(t,17.6,18.0));tf(bigN,4700-(1-q)*70,-470-(1-q)*60,-1.5-(1-q)*5+spr(t-18,0.6,2.4),1+(1-q)*0.1);
+  bigNum.textContent=(Math.round(700*eio(P(t,17.75,18.5)))*1000).toLocaleString('ru-RU').replace(/ /g,' ')});
+const jobs=clip('jobs',5620,-560,1100,1.2,59,'Coca-Cola · FAQ: bottling partners and employees',18.5);
+UPD.push(t=>mark(jobs,'hl',t,19.25,0.45));
+for(let k=0;k<7;k++)ev(17.78+k*0.1,'tick',{gain:0.2,k:1+k*0.05});
+rk(18.0,5560,-200,-250,1.0);rk(18.9,5570,-190,-252,1.0);rk(19.5,5600,-480,-240,1.0);rk(20.2,4600,240,-260,1.0);rk(21.6,4640,220,-262,1.0);
+key(16.65,5400,700,0.93);key(17.55,5450,680,0.95);key(18.0,5100,-290,1.05);key(18.6,5130,-290,1.08);key(19.1,6180,-330,1.2);key(20.2,6190,-310,1.3);key(20.8,5400,560,1.0);key(22.0,5380,560,1.1);
+acc(BSTOP,0.015);
+caption(16.45,19.3,'Без работы останутся больше *700 000* человек.');
+caption(19.35,22.0,'Столько работает у Кока-Колы и её разливщиков.');
+
+// =====================================================================
+// S4 — 22.1…33.5  Россия уже проверила: полка пустеет и тут же заполняется
+// =====================================================================
+const SX=6950,SY=260,SWD=1400,SHT=760,ROWS=[500,740,980],NC=10,CANW=84,CANH=150;
+const shelf=card(SX,SY,SWD,SHT+50,0.3,61,W);
+ROWS.forEach(y=>el('div','abs',`width:${SWD+40}px;height:26px;background:#8b6f4e;border-top:6px solid #b08e66;box-shadow:0 12px 10px rgba(40,20,5,.35);transform:translate(${SX-20}px,${y}px)`));
+const slotX=i=>SX+70+i*((SWD-140-CANW)/(NC-1));
+const OLD=[],NEW=[];ROWS.forEach((y,r)=>{for(let i=0;i<NC;i++){OLD.push({d:el('div','abs',`width:${CANW+12}px;height:${CANH+12}px;z-index:4`,W,canSVG(CANW,CANH,'red')),x:slotX(i),y:y-CANH-6,r});
+  el('div','abs',`width:${CANW}px;height:${CANH*0.92}px;border-radius:12px;background:rgba(255,250,240,.35);transform:translate(${slotX(i)}px,${y-CANH*0.92}px)`);
+  NEW.push({d:el('div','abs',`width:${CANW+12}px;height:${CANH+12}px;z-index:4`,W,canSVG(CANW,CANH,'kraft',1)),x:slotX(i),y:y-CANH-6,r,i})}});
+// shelf strip label for the new row
+const pr=el('div','abs hand',`font-size:58px;white-space:nowrap;z-index:6;color:#2d5a2a`,W,'«Добрый» · с августа 2022');
+const rus=el('div','abs hand',`font-size:72px;white-space:nowrap;z-index:6`,W,'Россия');
+const cal=card(6560,330,300,330,-3,63,W);cal.style.zIndex=7;
+cal.inn.innerHTML=`<div class="serif" style="position:absolute;left:0;top:28px;width:300px;text-align:center;font-size:44px;color:#8b7b66">2022</div><div class="serif" style="position:absolute;left:0;top:120px;width:300px;text-align:center;font-size:64px">АВГУСТ</div>`;
+const calTop=el('div','abs pp',`width:300px;height:330px;z-index:8;clip-path:${jag(300,330,64)};transform-origin:50% 0`,W,`<div class="serif" style="position:absolute;left:0;top:28px;width:300px;text-align:center;font-size:44px;color:#8b7b66">2022</div><div class="serif" style="position:absolute;left:0;top:120px;width:300px;text-align:center;font-size:74px;color:#c8102e">МАРТ</div><div class="hand" style="position:absolute;left:0;top:220px;width:300px;text-align:center;font-size:60px">8-е</div>`);
+const POP0=26.85,POP1=27.55;
+const pathPts=[];ROWS.forEach((y,r)=>{const xs=[slotX(0)+CANW/2,slotX(NC-1)+CANW/2];if(r%2)xs.reverse();pathPts.push([xs[0],y-CANH/2],[xs[1],y-CANH/2])});
+const segT=sweep(POP0,POP1,pathPts,-250,1.0);
+OLD.forEach(o=>{const r=o.r,a=segT[r*2],b=segT[r*2+1],cx=o.x+CANW/2,x0=pathPts[r*2][0],x1=pathPts[r*2+1][0];o.tp=a+(b-a)*cl((cx-x0)/(x1-x0))});
+const NIN=31.45;
+UPD.push(t=>{OLD.forEach((o,k)=>{const d=t-o.tp;show(o.d,d<0.55);if(d>=0.55)return;if(d<0)tf(o.d,o.x-6,o.y);else tf(o.d,o.x-6+d*80,o.y-d*1100+d*d*900,d*200*((k%2)*2-1),1-d)});
+  NEW.forEach(n=>{const t0=NIN+n.r*0.22+(NC-1-n.i)*0.03,q=t-t0;show(n.d,q>0);if(q<=0)return;const p=eo(cl(q/0.4));tf(n.d,n.x-6+(1-p)*1500,n.y,(1-p)*-6+spr(q-0.4,1.5,3),1)});
+  show(pr,t>NIN+0.8);tf(pr,SX+380,ROWS[2]+46-eo(P(t,NIN+0.8,NIN+1.1))*16,-1);pr.style.opacity=eo(P(t,NIN+0.8,NIN+1.1));
+  show(rus,t>23.1);const rq=back(P(t,23.1,23.45),2);tf(rus,SX+40,SY-110,-3,0.3+0.7*rq);
+  const f=P(t,27.7,28.25);show(calTop,f<1);calTop.style.transform=`translate(${6560+f*60}px,${330+ei(f)*900}px) rotate(${-3+f*50}deg) perspective(600px) rotateX(${-f*70}deg)`});
+OLD.forEach((o,k)=>{if(k%2===0)ev(o.tp,'pop',{gain:0.42,k:0.8+k*0.015})});ev(POP1+0.05,'impact',{size:0.5,gain:0.45});
+ev(23.1,'pop',{gain:0.4,k:0.7});ev(23.15,'paper',{dur:0.3,gain:0.45});ev(27.7,'tear',{dur:0.35,gain:0.6});ev(27.75,'paper',{dur:0.5,gain:0.4});
+for(let r=0;r<3;r++){ev(NIN+r*0.22,'whoosh',{dur:0.35,gain:0.3});ev(NIN+r*0.22+0.4,'thud',{gain:0.35})}
+const rus1=clip('russia',6900,-330,1000,-1.2,67,'The Coca-Cola Company · пресс-релиз, 8 марта 2022',24.4);
+UPD.push(t=>mark(rus1,'hl',t,26.0,0.6));
+const dob=clip('dobry',8050,-380,960,1.6,69,'«Медуза» · 26 августа 2022 · со ссылкой на «Интерфакс»',28.3);
+UPD.push(t=>mark(dob,'hl',t,30.85,0.45));
+// meme sticker
+const meme=el('div','abs sh',`width:760px;height:250px;z-index:85;transform-origin:50% 50%`,W);
+const memeIn=el('div','abs',`width:760px;height:250px;background:#ffe45c;clip-path:${jag(760,250,71,5,26)}`,meme,`<div class="hand" style="position:absolute;left:0;top:44px;width:760px;text-align:center;font-size:96px;line-height:1">А что, так<br>можно было?</div>`);
+const MEME=32.55;
+UPD.push(t=>{show(meme,t>MEME-0.02);const p=back(P(t,MEME,MEME+0.3),2.4);tf(meme,7280,420,-6+spr(t-MEME-0.3,4,1.8),0.3+0.7*p)});
+ev(MEME,'pop',{gain:0.6,k:0.6});ev(MEME+0.02,'paper',{dur:0.25,gain:0.5});ev(MEME+0.12,'chime',{freq:660,gain:0.35});acc(MEME,0.02);
+rk(22.7,7660,170,-250,1.0);rk(24.6,6750,-370,-255,1.0);rk(26.2,6800,-380,-258,1.0);rk(POP0-0.2,pathPts[0][0]-80,pathPts[0][1],-250,1.0);
+rk(28.4,7950,-420,-250,1.0);rk(30.9,7950,-430,-252,1.0);rk(31.6,8400,330,-240,1.0);rk(33.0,8420,320,-242,1.0);
+key(22.15,7650,640,0.8);key(24.3,7620,620,0.84);key(24.9,7410,-250,1.5);key(26.6,7420,-250,1.55);key(27.05,7550,640,0.84);key(28.0,7380,620,0.88);
+key(28.8,8530,-280,1.06);key(31.2,8540,-270,1.1);key(31.55,7650,640,0.84);key(33.35,7660,600,0.92);
+caption(22.1,24.45,'А что дальше — *Россия* уже проверила.');
+caption(24.5,27.5,'В марте *2022-го* компания объявила об уходе.');
+caption(27.6,31.7,'А уже в *августе* её бывший разливщик объявил колу под брендом *«Добрый».*');
+caption(31.8,33.45,'Полка пустовала *недолго.*');
+
+// =====================================================================
+// S5 — 33.5…43.2  Санта: кольцо тянет красную шубу — она не снимается
+// =====================================================================
+const SAX=9300,SAY=280; // santa svg 420x760 placed here
+const santa=el('div','abs',`width:420px;height:760px;z-index:5`,W);tf(santa,SAX,SAY);
+const ssv=svgEl('svg',{width:420,height:760,style:'overflow:visible'},santa);
+const sG=svgEl('g',{filter:'url(#rough)'},ssv);
+svgEl('ellipse',{cx:210,cy:745,rx:170,ry:20,fill:'rgba(40,20,5,.35)'},ssv);
+svgEl('path',{d:'M130 600 h60 v120 h-70 q-30 0 -30 -20 q0 -15 40 -15 Z M230 600 h60 v105 q40 0 40 15 q0 20 -30 20 h-70 Z',fill:'#1f1a17',stroke:'#fffaf0','stroke-width':6},sG);
+const COAT0=[[120,250],[300,250],[330,420],[360,600],[320,622],[260,630],[210,632],[160,630],[100,622],[60,600],[90,420]];
+const coat=svgEl('path',{fill:'#c8102e',stroke:'#fffaf0','stroke-width':7,'stroke-linejoin':'round'},sG);
+const trim=svgEl('path',{fill:'none',stroke:'#f8f4ea','stroke-width':34,'stroke-linecap':'round','stroke-linejoin':'round'},sG);
+const belt2=svgEl('path',{fill:'#1f1a17'},sG);
+svgEl('path',{d:'M120 260 Q60 300 50 440 L96 452 Q110 340 150 300 Z M300 260 Q360 300 372 440 L326 452 Q312 340 270 300 Z',fill:'#b20d27',stroke:'#fffaf0','stroke-width':6},sG);
+svgEl('path',{d:'M44 440 h60 v30 h-60 Z M318 440 h60 v30 h-60 Z',fill:'#f8f4ea'},sG);
+svgEl('circle',{cx:74,cy:492,r:24,fill:'#1f1a17'},sG);svgEl('circle',{cx:348,cy:492,r:24,fill:'#1f1a17'},sG);
+svgEl('path',{d:'M210 300 L210 600',stroke:'#f8f4ea','stroke-width':26},sG);
+svgEl('circle',{cx:210,cy:170,r:66,fill:'#f2c9a8',stroke:'#fffaf0','stroke-width':6},sG);
+svgEl('path',{d:'M140 180 Q130 300 210 330 Q290 300 280 180 Q260 230 210 228 Q160 230 140 180 Z',fill:'#f8f4ea',stroke:'#d8d0c0','stroke-width':3},sG);
+svgEl('path',{d:'M172 205 Q190 190 210 205 Q230 190 248 205 Q230 222 210 212 Q190 222 172 205 Z',fill:'#efe9dd',stroke:'#cfc6b6','stroke-width':2},sG);
+const eyes=svgEl('g',{},sG);svgEl('ellipse',{cx:186,cy:160,rx:7,ry:8,fill:'#1f1a17'},eyes);svgEl('ellipse',{cx:234,cy:160,rx:7,ry:8,fill:'#1f1a17'},eyes);
+svgEl('circle',{cx:170,cy:186,r:12,fill:'#e88c8c',opacity:.6},sG);svgEl('circle',{cx:250,cy:186,r:12,fill:'#e88c8c',opacity:.6},sG);
+const hat=svgEl('g',{},sG);svgEl('path',{d:'M138 128 Q170 30 250 40 Q320 60 340 130 L300 120 Q280 80 250 80 Q240 110 282 118 Z',fill:'#c8102e',stroke:'#fffaf0','stroke-width':6},hat);
+svgEl('path',{d:'M136 124 Q210 100 286 124',stroke:'#f8f4ea','stroke-width':30,'stroke-linecap':'round',fill:'none'},hat);
+const pom=svgEl('circle',{cx:342,cy:134,r:22,fill:'#f8f4ea',stroke:'#d8d0c0','stroke-width':2},hat);
+const HOOK=[SAX+320,SAY+622]; // coat point the ring hooks (index 4)
+const PULL0=34.75,SNAP=37.42;
+function pullAt(t){ // displacement of the hooked hem point (svg coords)
+  if(t<PULL0)return [0,0];if(t<SNAP){const p=eio(P(t,PULL0,SNAP-0.1)),tr=Math.sin(t*70)*4*p;return [p*430+tr,-p*60+tr*0.5]}
+  const d=t-SNAP;return [spr(d,95,2.6,0.25),spr(d,-18,2.6,0.25)]}
+const WTS=[0,0,0.25,0.6,1,0.55,0.25,0.08,0,0,0];
+UPD.push(t=>{const [dx,dy]=pullAt(t);const pts=COAT0.map((p,i)=>[p[0]+dx*WTS[i],p[1]+dy*WTS[i]]);
+  coat.setAttribute('d','M'+pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L ')+' Z');
+  const hem=[pts[9],pts[8],pts[7],pts[6],pts[5],pts[4]];trim.setAttribute('d','M'+hem.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L '));
+  const by=430,bl=[[86,by],[334+dx*0.4,by+dy*0.3],[338+dx*0.42,by+38+dy*0.3],[82,by+38]];belt2.setAttribute('d','M'+bl.map(p=>p.join(' ')).join(' L ')+' Z');
+  const blink=((t*10)%37<1.3)||(t>38.0&&t<38.18);eyes.setAttribute('transform',blink?'translate(0,160) scale(1,0.1) translate(0,-160)':'');
+  const hb=t>SNAP?spr(t-SNAP,10,2.2,0.2):0;hat.setAttribute('transform',`rotate(${hb.toFixed(2)} 210 120)`);
+  santa.style.transform=`translate(${SAX}px,${SAY}px) rotate(${(t<SNAP?eio(P(t,PULL0,SNAP))*3:spr(t-SNAP,3,1.8))}deg)`;santa.style.transformOrigin='50% 100%'});
+ringOverride.push(t=>{if(t<34.15||t>=SNAP+0.45)return null;
+  if(t<PULL0){const p=eio(P(t,34.15,PULL0));const k=ringKey(34.15);return [lerp(k[0],HOOK[0],p),lerp(k[1],HOOK[1],p),lerp(k[2],-90,p),1,0]}
+  if(t<SNAP){const [dx,dy]=pullAt(t);return [HOOK[0]+dx+22,HOOK[1]+dy,-90+Math.sin(t*70)*3,1,0]}
+  const d=t-SNAP,[dx,dy]=pullAt(SNAP-0.001);return [HOOK[0]+dx+22+d*1100,HOOK[1]+dy-d*1500+d*d*1200,-90+d*900,1,0]});
+const myth=card(9840,120,420,230,4,73,W);myth.style.zIndex=80;myth.inn.innerHTML=`<div class="hand" style="position:absolute;left:0;top:30px;width:420px;text-align:center;font-size:140px;line-height:1;color:#c8102e">Миф</div>`;
+el('div','pin','left:195px;top:-10px',myth);
+UPD.push(t=>{show(myth,t>SNAP);const p=back(P(t,SNAP,SNAP+0.28),2.2);tf(myth,9840,120,4+spr(t-SNAP-0.28,3,2),0.4+0.6*p)});
+ev(PULL0-0.05,'click',{gain:0.5});ev(PULL0,'paper',{dur:2.6,gain:0.3});ev(PULL0+0.3,'riser',{dur:SNAP-PULL0-0.3,gain:0.25});
+ev(SNAP,'impact',{size:0.9,gain:0.9});ev(SNAP+0.01,'whoosh',{dur:0.45,gain:0.55});ev(SNAP+0.05,'pop',{gain:0.5,k:0.7});acc(SNAP,0.03);
+const san=clip('santa',10380,-360,1150,-1.4,79,'The Coca-Cola Company · «Haddon Sundblom and the Coca-Cola Santas»',38.05);
+UPD.push(t=>mark(san,'hl',t,39.0,1.4));
+const y31=el('div','abs hand','font-size:76px;white-space:nowrap;color:#c8102e;z-index:30',W,'реклама Сандблома — с 1931 г.');
+UPD.push(t=>{show(y31,t>40.25);tf(y31,10420,-50-eo(P(t,40.25,40.6))*20,-2);y31.style.opacity=eo(P(t,40.25,40.6))});ev(40.25,'swish',{gain:0.3});
+rk(33.75,9000,300,-200,1.0);rk(34.15,9400,700,-150,1.0);rk(SNAP+0.45,10567,410,315,1.0);rk(39.0,10300,-480,360,1.0);rk(42.4,10260,-470,352,1.0);
+key(33.6,9520,560,0.88);key(34.7,9600,600,0.95);key(37.3,9780,600,1.02);key(37.42,9780,600,1.0);key(38.05,9900,520,0.94);key(38.7,10960,-230,1.2);key(41.7,10970,-220,1.26);key(42.6,9700,560,0.9);key(43.15,9720,560,0.92);
+caption(33.55,37.35,'А Санта? Говорят, *красным* его сделала реклама Кока-Колы.');
+caption(37.4,38.05,'*Миф.*');
+caption(38.1,42.95,'Красная шуба у Санты была ещё до рекламы *1931 года* — это признаёт сама компания.');
+
+// =====================================================================
+// S6 — 43.2…55.0  пляж: каждая девятая этикетка — Кока-Кола; кольцо их выдёргивает
+// =====================================================================
+const BXA=11000,BYA=280,BWW=1800,BHH=760;
+const sea=el('div','abs',`width:${BWW+80}px;height:300px;background:#9fb4b8 url(art/paper.jpg);background-blend-mode:multiply;background-size:768px;clip-path:${jag(BWW+80,300,81,10,40)}`);tf(sea,BXA-40,BYA-60);
+const sand=card(BXA-20,BYA+140,BWW+40,BHH-80,0.2,83,W);sand.inn.style.background='#e3cf9e url(art/paper.jpg)';sand.inn.style.backgroundBlendMode='multiply';
+const foam=el('div','abs',`width:${BWW+60}px;height:40px;background:#f4efe2;clip-path:${jag(BWW+60,40,85,9,30)}`);
+const LIT=[];{const r=rnd(91);const cols=['#6f8fa6','#7aa37a','#e8e2d0','#9c8b6e','#5d6d7e','#b9a77f','#8fb1c2','#cfc7b2','#6e7f63'];let red=0;
+  for(let gy=0;gy<9;gy++)for(let gx=0;gx<20;gx++){const i=gy*20+gx;const isRed=(i*7+3)%9===0&&red<20;if(isRed)red++;
+    const x=BXA+70+gx*84+(r()-.5)*46,y=BYA+200+gy*58+(r()-.5)*30,kind=r(),rot=r()*360;
+    let html;const c=cols[Math.floor(r()*cols.length)];
+    if(kind<0.55){html=`<svg width="70" height="30" style="overflow:visible"><g filter="url(#rough)"><rect x="0" y="4" width="56" height="22" rx="10" fill="${isRed?'#e9e4d8':c}" stroke="#fffaf0" stroke-width="3"/><rect x="54" y="9" width="14" height="12" rx="3" fill="${isRed?'#c8102e':'#d9d3c4'}"/>${isRed?'<rect x="14" y="4" width="26" height="22" fill="#c8102e"/>':''}</g></svg>`}
+    else if(kind<0.8){html=`<svg width="40" height="40" style="overflow:visible"><g filter="url(#rough)"><ellipse cx="20" cy="20" rx="17" ry="12" fill="${isRed?'#c8102e':c}" stroke="#fffaf0" stroke-width="3"/><ellipse cx="20" cy="18" rx="9" ry="5" fill="rgba(255,255,255,.35)"/></g></svg>`}
+    else{html=`<svg width="50" height="34" style="overflow:visible"><g filter="url(#rough)"><path d="M2 6 L46 2 L44 30 L6 32 Z" fill="${isRed?'#c8102e':c}" stroke="#fffaf0" stroke-width="3"/></g></svg>`}
+    const d=el('div','abs',`z-index:5`,W,html);LIT.push({d,x,y,rot,isRed})}}
+const REDS=LIT.filter(l=>l.isRed).sort((a,b)=>a.x-b.x);
+const RC=REDS.map((l,k)=>ring2(l.x+30,l.y+16,48,38,50.45+k*0.1,0.3,W,6));
+const BW0=53.6,BW1=54.85;const redT=sweep(BW0,BW1,REDS.map(l=>[l.x+30,l.y+10]),-240,1.0);
+UPD.push(t=>{LIT.forEach(l=>{if(!l.isRed){tf(l.d,l.x,l.y,l.rot);return}const k=REDS.indexOf(l),d=t-redT[k];show(l.d,d<0.6);if(d>=0.6)return;
+    if(d<0)tf(l.d,l.x,l.y,l.rot,1+(t>50.4?0.08*Math.max(0,Math.sin((t-50.4)*6-k)):0));else tf(l.d,l.x+d*100,l.y-d*1000+d*d*700,l.rot+d*500,1-d*0.8)});
+  RC.forEach((c,k)=>c.upd(t,redT[k]));tf(foam,BXA-30,BYA+150+Math.sin(t*1.6)*6)});
+REDS.forEach((l,k)=>{if(k%2===0)ev(redT[k],'pop',{gain:0.45,k:0.85+k*0.02});ev(50.45+k*0.1,'tick',{gain:0.15,k:1.1})});
+ev(BW1+0.05,'impact',{size:0.6,gain:0.5});
+const ninth=el('div','abs hand','font-size:92px;white-space:nowrap;color:#c8102e;z-index:30',W,'≈ каждая 9-я этикетка');
+UPD.push(t=>{show(ninth,t>53.9);tf(ninth,BXA+620,BYA+40-eo(P(t,53.9,54.2))*24,-2,0.9+0.1*eo(P(t,53.9,54.2)));ninth.style.opacity=eo(P(t,53.9,54.2))});
+const pl=clip('plastic',11700,-500,1200,1.0,87,'Cowger et al., Science Advances, 24.04.2024',45.4);
+UPD.push(t=>{mark(pl,'also',t,47.6,0.4);mark(pl,'hl',t,48.55,0.25)});
+const pct=el('div','abs serif','font-size:200px;line-height:1;white-space:nowrap;color:#c8102e;z-index:30',W,'11 %');
+UPD.push(t=>{show(pct,t>48.6);const p=back(P(t,48.6,48.95),2);tf(pct,12560,-250,-4,0.4+0.6*p)});ev(48.6,'pop',{gain:0.5,k:0.6});acc(48.6,0.02);
+rk(43.6,11000,180,-220,1.0);rk(45.5,11620,-560,-230,1.0);rk(48.0,11630,-560,-232,1.0);rk(50.2,12500,360,-230,1.0);rk(BW0-0.3,REDS[0].x-60,REDS[0].y,-235,1.0);
+key(43.35,11900,660,0.86);key(45.2,11880,640,0.9);key(45.9,12320,-330,0.95);key(48.0,12330,-330,0.98);key(49.3,12340,-320,1.0);key(50.2,11900,640,0.92);key(52.8,11880,640,0.98);key(54.9,11900,620,0.96);
+caption(43.25,45.35,'Зато кое-что исчезнет *по-настоящему.*');
+caption(45.4,47.95,'По данным журнала *Science Advances,*');
+caption(48.0,51.7,'на Кока-Колу приходится *11 %* брендированного пластикового мусора,');
+caption(51.72,53.2,'собранного по всему миру.');
+caption(53.25,55.1,'Почти *каждая девятая* этикетка.');
+
+// =====================================================================
+// S7 — 55.0…62.6  отъезд на всю доску → дыра из первого кадра; в неё падает банка без имени
+// =====================================================================
+const ncan=el('div','abs',`width:${CW+12}px;height:${CH+12}px;transform-origin:50% 100%;z-index:6`,W,canSVG(CW,CH,'plain',1));
+const ncShadow=el('div','abs',`width:${CW*1.1}px;height:60px;border-radius:50%;background:radial-gradient(closest-side,rgba(40,20,5,.55),rgba(40,20,5,0))`);
+UPD.push(t=>{const dt=t-(LAND-0.42),fall=cl(dt/0.42);show(ncan,dt>0);show(ncShadow,dt>0);if(dt<=0)return;
+  const land=t-LAND,sq=land>0?1-spr(land,0.09,2.6):1;tf(ncan,CX-CW/2-6,CTOP-6-(1-fall*fall)*1700+(1-sq)*CH,(1-fall)*-10,1/Math.sqrt(sq),sq);
+  tf(ncShadow,CX-CW*0.55,CTOP+CH-30,0,0.4+0.6*fall);ncShadow.style.opacity=fall.toFixed(3)});
+const DUST=[];{const r=rnd(97);for(let i=0;i<18;i++){const d=el('div','abs pp',`width:${10+r()*18}px;height:${6+r()*12}px;z-index:7`);DUST.push({d,a:-Math.PI*(0.05+0.9*r()),v:300+r()*600,s:r()*360})}}
+UPD.push(t=>{const dt=t-LAND;DUST.forEach(o=>{show(o.d,dt>0&&dt<1.1);if(dt<=0||dt>=1.1)return;
+  tf(o.d,CX+Math.cos(o.a)*o.v*dt*1.4,CTOP+CH-10+Math.sin(o.a)*o.v*dt+0.5*1500*dt*dt,o.s+dt*400);o.d.style.opacity=(1-cl(dt/1.1)).toFixed(3)})});
+const nameC=ring2(CX,CTOP+CH*0.5,200,95,58.8,0.5,W,8);
+const noname=el('div','abs hand','font-size:84px;white-space:nowrap;color:#c8102e;z-index:30',W,'без имени');
+UPD.push(t=>{nameC.upd(t);show(noname,t>59.05);tf(noname,CX+200,CTOP+CH*0.28-eo(P(t,59.05,59.35))*20,-6);noname.style.opacity=eo(P(t,59.05,59.35))});
+// the ring comes home, clicks onto the new can, and opens it: the same «пшш»
+const SEAT=59.95,OPEN=60.85;
+ringOverride.push(t=>{if(t<59.25)return null;const tx=CX+38,ty=CTOP+CRY*0.9;
+  if(t<SEAT){const p=eio(P(t,59.25,SEAT));return [lerp(1500,tx,p),lerp(-120,ty,p)-Math.sin(p*Math.PI)*160,lerp(-200,0,p),lerp(1.2,0.95,p),p]}
+  const lift=eio(P(t,OPEN-0.25,OPEN));return [tx,ty-lift*26+(t>SEAT?-spr(t-SEAT,6,4):0),-lift*30,0.95,1-lift*0.8]});
+const BUB2=[];{const r=rnd(23);for(let i=0;i<60;i++){const s=6+r()*16;BUB2.push({d:el('div','abs',`width:${s}px;height:${s}px;border-radius:50%;border:2.5px solid rgba(255,250,240,.9);background:rgba(120,40,20,.18);z-index:8`),t0:OPEN+0.02+r()*1.0,vx:(r()-.5)*260,vy:-(380+r()*520),ph:r()*6,s})}}
+UPD.push(t=>bubbles(BUB2,t,CX+30,CTOP+10));
+ev(55.1,'whoosh',{dur:0.9,gain:0.5,size:1.6});ev(56.45,'reverse',{dur:0.85,gain:0.55,size:1.3});
+ev(LAND,'impact',{size:1.9,gain:1.6});ev(LAND,'thud',{gain:1.1});ev(LAND+0.02,'clink',{gain:0.6,k:0.8});ev(LAND+0.03,'paper',{dur:0.4,gain:0.6});ev(LAND,'drone',{dur:5.2,note:'E',gain:0.3});acc(LAND,0.045);
+ev(58.8,'paper',{dur:0.5,gain:0.35});ev(59.25,'whoosh',{dur:0.6,gain:0.4});ev(SEAT,'clink',{gain:0.7});ev(SEAT,'click',{gain:0.5});
+ev(OPEN,'fizz',{dur:1.6,gain:1.05});ev(OPEN+0.01,'clink',{gain:0.4,k:1.1});ev(OPEN+0.3,'chime',{freq:659,gain:0.35});
+key(55.1,11900,600,0.95);key(55.95,6300,380,0.135);key(56.5,6000,380,0.14);key(57.15,1000,560,0.92);key(LAND,990,560,0.95);key(59.8,980,560,1.02);key(62.6,970,540,1.1);
+caption(55.15,57.9,'Мир не рухнет. Газировку сварят *другие.*');
+caption(57.95,62.4,'Исчезнет только *имя…* и мусор с этим именем.');
+
+// ================= NEAR LAYER (out-of-focus paper bits in front) =================
+{const r=rnd(77);for(let i=0;i<26;i++){const x=-200+i*560+r()*300,y=r()<.5?-600+r()*300:1300+r()*300;
+  const d=el('div','abs pp',`width:${120+r()*160}px;height:${60+r()*90}px;filter:blur(${7+r()*5}px);opacity:.85;clip-path:${jag(240,160,300+i,8,24)}`,N);tf(d,x*1.45,y*1.3,r()*60-30)}}
+// ================= TIMELINE =================
+CAMK.sort((a,b)=>a[0]-b[0]);RK.sort((a,b)=>a[0]-b[0]);const DUR=62.6;window.__duration=DUR;
+window.__seek=function(t){for(const f of UPD)f(t);return 0};
+// SFX + музыка без голоса; голос подмешивается в voice/mix.wav (см. voice/mix.sh)
+window.__audioWav=async function(){return SFX.toWavBase64(await SFX.render(EV,DUR,{bed:{bpm:96,key:'E',mood:'tense',db:-11,start:0.0,end:54.95,dropAt:5.45},sfxDb:-1,seed:11}))};
+window.__ready=Promise.all([document.fonts.ready,...[...document.images].map(i=>i.decode().catch(()=>0))]);
+const q=/[?&]t=([\d.]+)/.exec(location.search);
+window.__ready.then(()=>{if(q||/render=1/.test(location.search)){__seek(q?+q[1]:0)}else{const st=performance.now();const loop=()=>{__seek(((performance.now()-st)/1000)%DUR);requestAnimationFrame(loop)};loop()}});
+__seek(q?+q[1]:0);
+</script></body></html>
