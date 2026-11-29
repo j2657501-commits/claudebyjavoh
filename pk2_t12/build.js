@@ -167,23 +167,26 @@ for (const f of files) {
 // Title page
 const c = (text, opts = {}) => new Paragraph({
   alignment: opts.align || AlignmentType.CENTER,
-  spacing: { line: LINE, before: opts.before || 0, after: opts.after || 0 },
-  children: [new TextRun({ text: nb(text), font: FONT, size: opts.size || SZ, bold: !!opts.bold })],
+  spacing: { line: opts.line || LINE, before: opts.before || 0, after: opts.after || 0 },
+  children: [new TextRun({ text: nb(text), font: FONT, size: opts.size || SZ, bold: !!opts.bold,
+    characterSpacing: opts.cs || 0 })],
 });
+// Title page laid out after the template the student supplied: everything bold, single spacing.
+const T1 = 276;
+const R = AlignmentType.RIGHT;
 const title = [
-  c('ТАШКЕНТСКИЙ ГОСУДАРСТВЕННЫЙ ЮРИДИЧЕСКИЙ УНИВЕРСИТЕТ', { bold: true }),
-  new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 360, after: 0 },
+  c('ТАШКЕНТСКИЙ ГОСУДАРСТВЕННЫЙ ЮРИДИЧЕСКИЙ УНИВЕРСИТЕТ', { bold: true, line: T1, size: 26, cs: -6 }),
+  new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 120, after: 0 },
     children: [new ImageRun({ type: 'png', data: fs.readFileSync(path.join(__dirname, 'logo.png')), transformation: { width: 170, height: 170 } })] }),
-  c('ВТОРАЯ ПРОМЕЖУТОЧНАЯ КОНТРОЛЬНАЯ РАБОТА ПК-2', { bold: true, before: 600 }),
-  c('по модулю «Право международных договоров»', { after: 360 }),
-  c('на тему:'),
-  c('ЗАЩИТА БОЛЬНИЦ, ОБРАЗОВАТЕЛЬНЫХ УЧРЕЖДЕНИЙ И ГРАЖДАНСКОЙ ИНФРАСТРУКТУРЫ ВО ВРЕМЯ ВООРУЖЁННЫХ КОНФЛИКТОВ: ПРИ КАКИХ ОБСТОЯТЕЛЬСТВАХ ОСОБО ОХРАНЯЕМЫЕ ОБЪЕКТЫ МОГУТ УТРАТИТЬ МЕЖДУНАРОДНО-ПРАВОВУЮ ЗАЩИТУ?', { bold: true, after: 1400 }),
-  c('Выполнил: студент 3 курса Б потока', { align: AlignmentType.RIGHT }),
-  c('Нишонов Салохиддин', { align: AlignmentType.RIGHT }),
-  c('Проверил: учитель по модулю', { align: AlignmentType.RIGHT, before: 240 }),
-  c('«Право международных договоров»', { align: AlignmentType.RIGHT }),
-  c('Толибов Азизбек Толибович', { align: AlignmentType.RIGHT }),
-  c('Ташкент – 2026', { before: 2600 }),
+  c('Научно-исследовательская работа по дисциплине:', { bold: true, line: T1, before: 655 }),
+  c('«Право международных договоров»', { bold: true, line: T1 }),
+  c('Кафедра: «Международного права и прав человека»', { bold: true, line: T1 }),
+  c('на дискуссионную тему №12:', { bold: true, line: T1 }),
+  c('«ЗАЩИТА БОЛЬНИЦ, ОБРАЗОВАТЕЛЬНЫХ УЧРЕЖДЕНИЙ И ГРАЖДАНСКОЙ ИНФРАСТРУКТУРЫ ВО ВРЕМЯ ВООРУЖЁННЫХ КОНФЛИКТОВ: ПРИ КАКИХ ОБСТОЯТЕЛЬСТВАХ ОСОБО ОХРАНЯЕМЫЕ ОБЪЕКТЫ МОГУТ УТРАТИТЬ МЕЖДУНАРОДНО-ПРАВОВУЮ ЗАЩИТУ»', { bold: true, line: T1 }),
+  c('Выполнил: студент 3 курса факультета', { bold: true, line: T1, align: R, before: 3590 }),
+  c('Международного права и сравнительного правоведения', { bold: true, line: T1, align: R }),
+  c('Нишонов Салохиддин Хусниддинович', { bold: true, line: T1, align: R }),
+  c('Ташкент – 2026', { bold: true, line: T1, before: 2665 }),
 ];
 
 // Table of contents (page numbers filled in on the second pass)
@@ -208,7 +211,7 @@ for (const e of toc) {
 }
 
 const doc = new Document({
-  creator: 'Нишонов С.',
+  creator: 'Нишонов С. Х.',
   title: 'ПК-2. Защита больниц, школ и гражданской инфраструктуры в вооружённых конфликтах',
   styles: {
     default: { document: { run: { font: FONT, size: SZ } } },
