@@ -10,3 +10,5 @@ chunks/*.wav
 chunks/list.txt
 chunks/log.txt
 preview_*.mp4
+voice/tatyana/vo_placed.wav
+chunks/log*.txt
