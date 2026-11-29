@@ -16,6 +16,7 @@
 ~ Конвенция о правах ребёнка. Принята резолюцией Генеральной Ассамблеи ООН 44/25 от 20 ноября 1989 г. URL: https://undocs.org/ru/A/RES/44/25
 ~ Римский статут Международного уголовного суда. Принят в Риме 17 июля 1998 г. Документ ООН A/CONF.183/9. URL: https://undocs.org/ru/A/CONF.183/9
 ~ Political Declaration on Strengthening the Protection of Civilians from the Humanitarian Consequences Arising from the Use of Explosive Weapons in Populated Areas. Dublin, 18 November 2022.
+~ Женевская конвенция об улучшении участи раненых и больных в действующих армиях. Заключена 6 июля 1906 г. URL: https://ihl-databases.icrc.org/fr/ihl-treaties/gc-1906/article-7
 
 ## II. Документы ООН и других международных организаций
 
@@ -48,10 +49,12 @@
 ~ State of Israel. The 2014 Gaza Conflict, 7 July – 26 August 2014: Factual and Legal Aspects. May 2015.
 ~ Постановление Верховного Совета Республики Узбекистан от 3 сентября 1993 г. № 946-XII «О присоединении к Женевским конвенциям о защите жертв войны и дополнительным протоколам к Женевским конвенциям о защите жертв вооружённых конфликтов международного и немеждународного характера».
 ~ Уголовный кодекс Республики Узбекистан. Утверждён Законом Республики Узбекистан от 22 сентября 1994 г. URL: https://lex.uz/docs/111457
+~ Национальный центр Республики Узбекистан по правам человека. Подписан План действий по продвижению международного гуманитарного права на 2026–2027 годы. 24 июля 2026 г. URL: http://nhrc.uz/ru/news/m17982
 ~ Federal Department of Foreign Affairs of Switzerland. Depositary notification on the withdrawal by the Russian Federation of the declaration provided for under Article 90 of Additional Protocol I. Berne, 30 October 2019. URL: https://www.dfae.admin.ch/dam/eda/fr/documents/aussenpolitik/voelkerrecht/genevenotifications/191030-GENEVE_e.pdf
 
 ## IV. Решения международных судов, трибуналов и комиссий
 
+~ Eritrea-Ethiopia Claims Commission. Partial Award: Western Front, Aerial Bombardment and Related Claims, Eritrea's Claims 1, 3, 5, 9–13, 14, 21, 25 & 26. 19 December 2005 // Reports of International Arbitral Awards. Vol. XXVI. P. 291–349. URL: https://legal.un.org/riaa/cases/vol_XXVI/291-349.pdf
 ~ Международный Суд ООН. Законность угрозы ядерным оружием или его применения. Консультативное заключение от 8 июля 1996 г. // Сборник решений, консультативных заключений и постановлений Международного Суда. 1996. С. 226. URL: https://www.icj-cij.org/case/95
 ~ International Criminal Tribunal for the former Yugoslavia, Appeals Chamber. Prosecutor v. Duško Tadić. Decision on the Defence Motion for Interlocutory Appeal on Jurisdiction. IT-94-1-AR72. 2 October 1995. URL: https://www.icty.org/case/tadic
 ~ Международный Суд ООН. Правовые последствия строительства стены на оккупированной палестинской территории. Консультативное заключение от 9 июля 2004 г. // Сборник решений, консультативных заключений и постановлений Международного Суда. 2004. С. 136. URL: https://www.icj-cij.org/case/131
@@ -66,12 +69,11 @@
 ~ ICTY, Trial Chamber I. Prosecutor v. Ante Gotovina et al. Judgement. IT-06-90-T. 15 April 2011. URL: https://www.icty.org/case/gotovina
 ~ ICTY, Appeals Chamber. Prosecutor v. Ante Gotovina and Mladen Markač. Judgement. IT-06-90-A. 16 November 2012. URL: https://www.icty.org/case/gotovina
 ~ International Criminal Court, Trial Chamber VIII. The Prosecutor v. Ahmad Al Faqi Al Mahdi. Judgment and Sentence. 27 September 2016. URL: https://www.icc-cpi.int/mali/al-mahdi
-~ International Criminal Court, Trial Chamber VI. The Prosecutor v. Bosco Ntaganda. Judgment. 8 July 2019. URL: https://www.icc-cpi.int/drc/ntaganda
-~ International Criminal Court, Appeals Chamber. The Prosecutor v. Bosco Ntaganda. Judgment on the appeals against the decision of Trial Chamber VI of 8 July 2019. 30 March 2021. URL: https://www.icc-cpi.int/drc/ntaganda
+~ International Criminal Court, Trial Chamber VI. The Prosecutor v. Bosco Ntaganda. Judgment. ICC-01/04-02/06-2359. 8 July 2019. URL: https://www.icc-cpi.int/sites/default/files/CourtRecords/CR2019_03568.PDF
+~ International Criminal Court, Appeals Chamber. The Prosecutor v. Bosco Ntaganda. Judgment on the appeals of Mr Bosco Ntaganda and the Prosecutor against the decision of Trial Chamber VI of 8 July 2019 entitled 'Judgment'. ICC-01/04-02/06-2666-Red. 30 March 2021. URL: https://www.icc-cpi.int/sites/default/files/CourtRecords/CR2021_03027.PDF
 ~ International Criminal Court. Situation in Ukraine: ICC judges issue arrest warrants against Sergei Ivanovich Kobylash and Viktor Nikolayevich Sokolov. Press Release. 5 March 2024. URL: https://www.icc-cpi.int/news/situation-ukraine-icc-judges-issue-arrest-warrants-against-sergei-ivanovich-kobylash-and
 ~ International Criminal Court. Situation in Ukraine: ICC judges issue arrest warrants against Sergei Kuzhugetovich Shoigu and Valery Vasilyevich Gerasimov. Press Release. 25 June 2024. URL: https://www.icc-cpi.int/news/situation-ukraine-icc-judges-issue-arrest-warrants-against-sergei-kuzhugetovich-shoigu-and
 ~ International Criminal Court. Situation in the State of Palestine: ICC Pre-Trial Chamber I rejects the State of Israel's challenges to jurisdiction and issues warrants of arrest for Benjamin Netanyahu and Yoav Gallant. Press Release. 21 November 2024. URL: https://www.icc-cpi.int/node/227337
-~ Eritrea-Ethiopia Claims Commission. Partial Award: Western Front, Aerial Bombardment and Related Claims, Eritrea's Claims 1, 3, 5, 9–13, 14, 21, 25 & 26. 19 December 2005 // Reports of International Arbitral Awards. Vol. XXVI. P. 291–349. URL: https://legal.un.org/riaa/cases/vol_XXVI/291-349.pdf
 ~ European Court of Human Rights. Isayeva v. Russia. Application no. 57950/00. Judgment of 24 February 2005.
 ~ European Court of Human Rights, Grand Chamber. Georgia v. Russia II. Application no. 38263/08. Judgment of 21 January 2021.
 
@@ -83,6 +85,8 @@
 ~ International Committee of the Red Cross. Commentary on the First Geneva Convention. 2nd ed. Cambridge: Cambridge University Press, 2016. URL: https://ihl-databases.icrc.org/en/ihl-treaties/gci-1949/article-21/commentary/2016
 ~ Melzer N. Interpretive Guidance on the Notion of Direct Participation in Hostilities under International Humanitarian Law. Geneva: ICRC, 2009. URL: https://www.icrc.org/en/doc/assets/files/other/icrc-002-0990.pdf
 ~ Международный комитет Красного Креста. Международная комиссия по установлению фактов: справочный материал. URL: https://www.icrc.org/ru/download/file/80696/mezhdunarodnaya_komissiya_po_ustanovleniyu_faktov.pdf
+~ Международный комитет Красного Креста. Узбекистан: торжественное мероприятие, посвящённое 75-летию принятия Женевских конвенций, с презентацией их перевода на узбекский язык с использованием латинской графики. Пресс-релиз. 17 декабря 2024 г. URL: https://www.icrc.org/ru/news-release/uzbekistan-torzhestvennoe-meropriyatie-posvyaschennoe-75-letiyu-prinyatiya-zhenevskikh
+~ Международный комитет Красного Креста. Узбекистан: вызовы МГП и национальную имплементацию обсудили на Восьмом региональном семинаре по имплементации международного гуманитарного права в Ташкенте. Декабрь 2025 г. URL: https://www.icrc.org/ru/news-release/uzbekistan-cis-policy-makers-discuss-challenges-ihl-and-national-implementation-during
 ~ Guidelines on Investigating Violations of International Humanitarian Law: Law, Policy, and Good Practice. Geneva: Geneva Academy of International Humanitarian Law and Human Rights; ICRC, 2019.
 ~ International Committee of the Red Cross. International Humanitarian Law and the Challenges of Contemporary Armed Conflicts: Recommitting to Protection in Armed Conflict on the 70th Anniversary of the Geneva Conventions. Geneva, 2019.
 
@@ -111,12 +115,10 @@
 ~ Solis G.D. The Law of Armed Conflict: International Humanitarian Law in War. 2nd ed. Cambridge: Cambridge University Press, 2016.
 ~ The Handbook of International Humanitarian Law / ed. by D. Fleck. 4th ed. Oxford: Oxford University Press, 2021. URL: https://doi.org/10.1093/law/9780198847960.001.0001
 
-## VII. Доклады неправительственных организаций и информационные материалы
+## VII. Доклады и материалы неправительственных организаций
 
 ~ Safeguarding Health in Conflict Coalition, Insecurity Insight. Epidemic of Violence: Violence Against Health Care in Conflict 2024. 2025. URL: https://insecurityinsight.org/wp-content/uploads/2025/04/2024-SHCC-Annual-Report.pdf
 ~ Global Coalition to Protect Education from Attack. Education under Attack 2024: Executive Summary. New York: GCPEA, 2024. URL: https://protectingeducation.org/wp-content/uploads/eua_2024_execsum_eng.pdf
 ~ Médecins Sans Frontières. MSF's questions in response to the US military investigation into the attack on MSF's hospital in Kunduz. 2016. URL: https://doctorswithoutborders.org/latest/msfs-questions-response-us-military-investigation-attack-msf-hospital-kunduz
 ~ Human Rights Watch. Russia's July 8 Attack on Children's Hospital in Ukraine. 11 July 2024. URL: https://www.hrw.org/news/2024/07/11/russias-july-8-attack-childrens-hospital-ukraine
-~ Подписан План действий по продвижению международного гуманитарного права на 2026–2027 годы // Yuz.uz. 24 июля 2026 г. URL: https://yuz.uz/ru/news/podpisan-plan-deystviy-po-prodvijeniyu-mejdunarodnogo-gumanitarnogo-prava-na-2026-2027-god
-~ Женевские конвенции изданы на узбекском языке // Yuz.uz. 19 декабря 2024 г. URL: https://yuz.uz/ru/news/jenevskie-konventsii-izdan-na-uzbekskom-yazke
-~ Международный комитет Красного Креста. Узбекистан: вызовы МГП и национальную имплементацию обсудили на Восьмом региональном семинаре по имплементации международного гуманитарного права в Ташкенте. Декабрь 2025 г. URL: https://www.icrc.org/ru/news-release/uzbekistan-cis-policy-makers-discuss-challenges-ihl-and-national-implementation-during
+~ Global Coalition to Protect Education from Attack. Safe Schools Declaration Endorsements. URL: https://ssd.protectingeducation.org/endorsement/

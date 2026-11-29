@@ -8,6 +8,12 @@ const {
   Table, TableRow, TableCell, WidthType,
 } = require('docx');
 
+// Non-breaking hyphen inside words and case numbers, so that a line never breaks at it
+// (a PDF text extractor would otherwise glue the word and drop the hyphen).
+const NBH = '\u2011';
+const WCH = '0-9A-Za-zА-Яа-яЁёІіЇїЄєҐґ';
+const nb = (s) => s.replace(new RegExp(`([${WCH}])-(?=[${WCH}])`, 'g'), '$1' + NBH);
+
 function linked(text, size) {
   const out = [];
   const parts = text.split(/(https?:\/\/\S+)/);
@@ -16,7 +22,7 @@ function linked(text, size) {
     if (/^https?:\/\//.test(p)) {
       out.push(new ExternalHyperlink({ link: p, children: [new TextRun({ text: p, font: FONT, size, color: '1F4E99', underline: {} })] }));
     } else {
-      out.push(new TextRun({ text: p, font: FONT, size }));
+      out.push(new TextRun({ text: nb(p), font: FONT, size }));
     }
   }
   return out;
@@ -59,7 +65,7 @@ function runs(text, size = SZ, bold = false) {
       };
       res.push(new FootnoteReferenceRun(fnId));
     } else {
-      res.push(new TextRun({ text: p, font: FONT, size, bold }));
+      res.push(new TextRun({ text: nb(p), font: FONT, size, bold }));
     }
   }
   return res;
@@ -162,7 +168,7 @@ for (const f of files) {
 const c = (text, opts = {}) => new Paragraph({
   alignment: opts.align || AlignmentType.CENTER,
   spacing: { line: LINE, before: opts.before || 0, after: opts.after || 0 },
-  children: [new TextRun({ text, font: FONT, size: opts.size || SZ, bold: !!opts.bold })],
+  children: [new TextRun({ text: nb(text), font: FONT, size: opts.size || SZ, bold: !!opts.bold })],
 });
 const title = [
   c('ТАШКЕНТСКИЙ ГОСУДАРСТВЕННЫЙ ЮРИДИЧЕСКИЙ УНИВЕРСИТЕТ', { bold: true }),
